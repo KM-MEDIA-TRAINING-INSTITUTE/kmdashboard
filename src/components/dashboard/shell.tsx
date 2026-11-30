@@ -62,6 +62,8 @@ export const NAVIGATION: NavSection[] = [
       { label: "Dashboard", href: "/dashboard/trainer", roles: ["TRAINER"], icon: "home" },
       { label: "Dashboard", href: "/dashboard/admin", roles: ["ADMIN"], icon: "home" },
       { label: "Dashboard", href: "/dashboard/superadmin", roles: ["SUPERADMIN"], icon: "home" },
+      { label: "Finance workspace", href: "/admin/finance", roles: ["FINANCIAL_ACCOUNTANT", "FINANCE_OFFICER"], icon: "wallet" },
+      { label: "Academic office", href: "/admin/academic", roles: ["ACADEMIC_ADMINISTRATOR"], icon: "calendar" },
     ],
   },
   {
@@ -99,8 +101,8 @@ export const NAVIGATION: NavSection[] = [
       { label: "Academic structure", href: "/admin/academics", roles: ["ADMIN"], icon: "layers" },
       { label: "Course review", href: "/admin/courses", roles: ["ADMIN"], icon: "review" },
       { label: "Curricula", href: "/admin/curricula", roles: ["ADMIN"], icon: "book" },
-      { label: "Academic operations", href: "/admin/academic", roles: ["ADMIN"], icon: "calendar" },
-      { label: "Finance", href: "/admin/finance", roles: ["ADMIN"], icon: "wallet" },
+      { label: "Academic operations", href: "/admin/academic", roles: ["ADMIN", "ACADEMIC_ADMINISTRATOR"], icon: "calendar" },
+      { label: "Finance", href: "/admin/finance", roles: ["ADMIN", "SUPERADMIN", "FINANCIAL_ACCOUNTANT", "FINANCE_OFFICER"], icon: "wallet" },
       { label: "Notifications & SMS", href: "/admin/notifications", roles: ["ADMIN", "SUPERADMIN"], icon: "bell" },
     ],
   },
@@ -118,6 +120,10 @@ export const NAVIGATION: NavSection[] = [
 function firstDashboardFor(roles: Role[]): string {
   if (roles.includes("SUPERADMIN")) return "/dashboard/superadmin";
   if (roles.includes("ADMIN")) return "/dashboard/admin";
+  if (roles.includes("FINANCIAL_ACCOUNTANT") || roles.includes("FINANCE_OFFICER")) {
+    return "/admin/finance";
+  }
+  if (roles.includes("ACADEMIC_ADMINISTRATOR")) return "/admin/academic";
   if (roles.includes("TRAINER")) return "/dashboard/trainer";
   return "/dashboard/student";
 }

@@ -273,7 +273,7 @@ function AdminAcademicInner() {
 
 export default function AdminAcademicPage() {
   return (
-    <RouteGuard allowedRoles={["ADMIN", "SUPERADMIN"]}>
+    <RouteGuard allowedRoles={["ADMIN", "SUPERADMIN", "ACADEMIC_ADMINISTRATOR"]}>
       <AppShell>
         <AdminAcademicInner />
       </AppShell>

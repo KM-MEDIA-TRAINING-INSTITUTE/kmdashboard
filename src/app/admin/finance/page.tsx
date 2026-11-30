@@ -1,9 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { AlertTriangle, Banknote, Clock, Plus, Receipt, Wallet } from "lucide-react";
-import { AppShell } from "@/components/app-shell";
-import { RouteGuard } from "@/components/route-guard";
 import {
   EmptyState,
   ErrorState,
@@ -27,6 +26,8 @@ import {
   type ProgramFee,
 } from "@/lib/api/finance";
 import { programsApi } from "@/lib/api/courses";
+import { useFinanceAccess } from "@/components/dashboard/finance-workspace";
+import { financeWorkspaceApi, type FinanceAnalytics } from "@/lib/api/finance-workspace";
 
 const STATUS_FILTERS: Array<InvoiceStatusValue | "ALL"> = [
   "ALL",
@@ -69,7 +70,9 @@ function formatDateTime(value: string | null): string {
 
 function FinanceInner() {
   const toast = useToast();
+  const { canManage } = useFinanceAccess();
   const [summary, setSummary] = useState<Awaited<ReturnType<typeof financeApi.summary>> | null>(null);
+  const [analytics, setAnalytics] = useState<FinanceAnalytics | null>(null);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [filter, setFilter] = useState<InvoiceStatusValue | "ALL">("ALL");
   const [loading, setLoading] = useState(true);
@@ -118,6 +121,7 @@ function FinanceInner() {
 
   useEffect(() => {
     programsApi.list().then(setPrograms).catch(() => setPrograms([]));
+    financeWorkspaceApi.analytics().then(setAnalytics).catch(() => setAnalytics(null));
   }, []);
 
   const loadPayments = useCallback(async () => {
@@ -202,15 +206,20 @@ function FinanceInner() {
   };
 
   return (
-    <RouteGuard allowedRoles={["ADMIN", "SUPERADMIN"]}>
-      <AppShell>
-        <div className="space-y-6">
-          <PageHeader
-            eyebrow="Administration"
-            title="Finance"
-            description="Invoices, installment plans, verified payments, and balances. Money only moves when a Paystack webhook or server-side verification confirms it."
-            breadcrumbs={[{ label: "Dashboard", href: "/dashboard/admin" }, { label: "Finance" }]}
-          />
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Finance office"
+        title="Finance overview"
+        description="Invoices, student accounts, payment plans, bank drafts, and verified collections. Every verified payment remains tied to the audited finance ledger."
+        breadcrumbs={[{ label: "Finance" }]}
+        actions={
+          canManage ? (
+            <Link href="/admin/finance/policy" className="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-ink-800 hover:bg-slate-50">
+              Finance policy
+            </Link>
+          ) : undefined
+        }
+      />
 
           {error && <ErrorState title="Finance error" detail={error} onRetry={load} />}
           {notice && (
@@ -228,22 +237,47 @@ function FinanceInner() {
             </div>
           )}
 
+          {analytics && (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <StatCard label="Student accounts" value={analytics.total_accounts.toLocaleString()} icon={<Wallet className="h-4 w-4" />} />
+              <StatCard label="Active plans" value={analytics.active_plans.toLocaleString()} icon={<Receipt className="h-4 w-4" />} />
+              <StatCard label="Pending bank drafts" value={analytics.pending_bank_drafts.toLocaleString()} hint={formatMoney(analytics.pending_bank_draft_minor)} icon={<Clock className="h-4 w-4" />} tone="warn" />
+              <StatCard label="Restricted students" value={analytics.restricted_students.toLocaleString()} icon={<AlertTriangle className="h-4 w-4" />} tone={analytics.restricted_students ? "bad" : "good"} />
+            </div>
+          )}
+
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              ["Student accounts", "Balances, statements, and account status", "/admin/finance/accounts"],
+              ["Bank drafts", "Record and review bank payment evidence", "/admin/finance/bank-drafts"],
+              ["Payment plans", "30/70 plans, schedules, and revisions", "/admin/finance/plans"],
+              ["Reports & exports", "Auditable registers in CSV, XLSX, and PDF", "/admin/finance/reports"],
+            ].map(([title, detail, href]) => (
+              <Link key={href} href={href} className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-[var(--shadow-card)] transition-colors hover:border-brand-200 hover:bg-brand-50/40">
+                <p className="text-sm font-semibold text-ink-900">{title}</p>
+                <p className="mt-1 text-xs text-slate-500">{detail}</p>
+              </Link>
+            ))}
+          </div>
+
           <SectionCard
             title="Programme fees"
             description="Publish each programme's tuition (and other) fees here. A student's tuition invoice can only be raised once an ACTIVE fee exists for their programme."
             icon={<Receipt className="h-4 w-4" />}
             action={
-              <Button
-                variant={showFeeForm ? "outline" : "primary"}
-                size="sm"
-                icon={showFeeForm ? undefined : <Plus className="h-3.5 w-3.5" />}
-                onClick={() => setShowFeeForm((v) => !v)}
-              >
-                {showFeeForm ? "Close" : "New fee"}
-              </Button>
+              canManage ? (
+                <Button
+                  variant={showFeeForm ? "outline" : "primary"}
+                  size="sm"
+                  icon={showFeeForm ? undefined : <Plus className="h-3.5 w-3.5" />}
+                  onClick={() => setShowFeeForm((v) => !v)}
+                >
+                  {showFeeForm ? "Close" : "New fee"}
+                </Button>
+              ) : undefined
             }
           >
-            {showFeeForm && (
+            {showFeeForm && canManage && (
               <div className="mb-4 grid gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 sm:grid-cols-[1fr_auto_auto_auto]">
                 <select
                   value={feeProgramId}
@@ -318,7 +352,7 @@ function FinanceInner() {
                     </div>
                     <div className="flex items-center gap-2">
                       <StatusBadge status={f.status} />
-                      {f.status !== "ACTIVE" && f.status !== "ARCHIVED" && (
+                      {canManage && f.status !== "ACTIVE" && f.status !== "ARCHIVED" && (
                         <Button
                           size="sm"
                           variant="secondary"
@@ -328,7 +362,7 @@ function FinanceInner() {
                           Activate
                         </Button>
                       )}
-                      {f.status === "ACTIVE" && (
+                      {canManage && f.status === "ACTIVE" && (
                         <Button
                           size="sm"
                           variant="outline"
@@ -409,7 +443,7 @@ function FinanceInner() {
                         )}
                       </div>
                       <div className="flex flex-wrap items-center justify-end gap-2">
-                        {inv.status !== "PAID" && inv.status !== "CANCELLED" && (
+                        {canManage && inv.status !== "PAID" && inv.status !== "CANCELLED" && (
                           <Button
                             size="sm"
                             variant="outline"
@@ -432,7 +466,7 @@ function FinanceInner() {
                             {busyId === inv.id ? "Working…" : "Create 40/30/30 plan"}
                           </Button>
                         )}
-                        {inv.status !== "PAID" && inv.status !== "CANCELLED" && (
+                        {canManage && inv.status !== "PAID" && inv.status !== "CANCELLED" && (
                           <Button
                             size="sm"
                             variant="danger"
@@ -583,9 +617,7 @@ function FinanceInner() {
               </div>
             )}
           </SectionCard>
-        </div>
-      </AppShell>
-    </RouteGuard>
+    </div>
   );
 }
 

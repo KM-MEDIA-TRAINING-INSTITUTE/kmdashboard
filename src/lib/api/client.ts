@@ -162,3 +162,59 @@ export async function apiForm<T>(path: string, form: FormData): Promise<T> {
   if (!res.ok) throw await toApiError(res);
   return (await res.json()) as T;
 }
+
+export interface DownloadResult {
+  blob: Blob;
+  filename: string;
+  contentType: string;
+}
+
+/** Authenticated binary sibling of `api`, for exports and private attachments. */
+export async function apiDownload(path: string): Promise<DownloadResult> {
+  const doFetch = () => {
+    const token = tokenStore.getAccess();
+    return fetch(`${BASE_URL}${path}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+  };
+
+  let res = await doFetch();
+  if (res.status === 401 && tokenStore.getRefresh()) {
+    refreshing ??= tryRefresh();
+    const ok = await refreshing;
+    refreshing = null;
+    if (ok) {
+      res = await doFetch();
+    } else {
+      redirectToLogin("expired");
+      throw new ApiError(401, null);
+    }
+  }
+  if (res.status === 401) {
+    redirectToLogin("expired");
+    throw new ApiError(401, null);
+  }
+  if (!res.ok) throw await toApiError(res);
+
+  const disposition = res.headers.get("Content-Disposition") ?? "";
+  const encodedName = disposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
+  const plainName = disposition.match(/filename="([^"]+)"/i)?.[1];
+  let filename = encodedName ? decodeURIComponent(encodedName) : plainName || "download";
+  filename = filename.replace(/[\\/:*?"<>|]/g, "_");
+  return {
+    blob: await res.blob(),
+    filename,
+    contentType: res.headers.get("Content-Type") ?? "application/octet-stream",
+  };
+}
+
+export function downloadBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

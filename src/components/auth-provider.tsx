@@ -115,6 +115,10 @@ export function useAuth(): AuthContextValue {
 export function homeForRole(roles: Role[]): string {
   if (roles.includes("SUPERADMIN")) return "/dashboard/superadmin";
   if (roles.includes("ADMIN")) return "/dashboard/admin";
+  if (roles.includes("FINANCIAL_ACCOUNTANT") || roles.includes("FINANCE_OFFICER")) {
+    return "/admin/finance";
+  }
+  if (roles.includes("ACADEMIC_ADMINISTRATOR")) return "/admin/academic";
   if (roles.includes("TRAINER")) return "/dashboard/trainer";
   if (roles.includes("STUDENT")) return "/dashboard/student";
   return "/student";
@@ -127,7 +131,24 @@ export function canRoleAccessRoute(roles: Role[], path: string | null | undefine
   // Strip query string and hash
   const clean = path.split("?")[0].split("#")[0];
 
-  // Admin section: strictly requires ADMIN or SUPERADMIN
+  // The finance workspace is a narrow exception to the admin section.
+  if (clean.startsWith("/admin/finance")) {
+    return (
+      roles.includes("ADMIN") ||
+      roles.includes("SUPERADMIN") ||
+      roles.includes("FINANCIAL_ACCOUNTANT") ||
+      roles.includes("FINANCE_OFFICER")
+    );
+  }
+  if (clean.startsWith("/admin/academic")) {
+    return (
+      roles.includes("ADMIN") ||
+      roles.includes("SUPERADMIN") ||
+      roles.includes("ACADEMIC_ADMINISTRATOR")
+    );
+  }
+
+  // Other admin sections strictly require ADMIN or SUPERADMIN.
   if (clean.startsWith("/admin") || clean.startsWith("/dashboard/admin")) {
     return roles.includes("ADMIN") || roles.includes("SUPERADMIN");
   }

@@ -10,7 +10,7 @@ import { staffApi } from "@/lib/api/endpoints";
 import { programsApi } from "@/lib/api/courses";
 import type { Role, StaffCreatePayload, UserOut } from "@/lib/api/types";
 
-type TabKey = "ALL" | "TRAINER" | "ADMIN";
+type TabKey = "ALL" | "TRAINER" | "ADMIN" | "FINANCIAL_ACCOUNTANT";
 
 function formatDate(iso: string | null | undefined): string {
   if (!iso) return "—";
@@ -29,6 +29,7 @@ function RoleBadge({ role }: { role: string }) {
   const styles: Record<string, string> = {
     TRAINER: "bg-blue-50 text-blue-700 ring-1 ring-blue-700/10",
     ADMIN: "bg-purple-50 text-purple-700 ring-1 ring-purple-700/10",
+    FINANCIAL_ACCOUNTANT: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-700/10",
     SUPERADMIN: "bg-amber-50 text-amber-700 ring-1 ring-amber-700/10",
     STUDENT: "bg-slate-50 text-slate-700 ring-1 ring-slate-700/10",
   };
@@ -275,7 +276,7 @@ function StaffManagementInner() {
         <div>
           <h1 className="text-xl font-bold text-slate-900">Staff &amp; Trainer Management</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Create and manage trainer and staff accounts with temporary credentials that force a password update upon first login.
+            Create and manage trainer, finance, and administrative staff accounts with temporary credentials that force a password update upon first login.
           </p>
         </div>
         <button
@@ -319,6 +320,7 @@ function StaffManagementInner() {
                 { key: "ALL", label: "All Staff" },
                 { key: "TRAINER", label: "Trainers" },
                 { key: "ADMIN", label: "Administrators" },
+                { key: "FINANCIAL_ACCOUNTANT", label: "Finance" },
               ] as const
             ).map((tab) => (
               <button
@@ -686,6 +688,7 @@ function StaffManagementInner() {
                       className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500"
                     >
                       <option value="TRAINER">Trainer / Instructor</option>
+                      <option value="FINANCIAL_ACCOUNTANT">Financial Accountant</option>
                       <option value="ADMIN">Administrator</option>
                       {isSuperadmin && <option value="SUPERADMIN">Super Administrator</option>}
                     </select>

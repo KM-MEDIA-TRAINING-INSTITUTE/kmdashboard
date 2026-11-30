@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Banknote, CheckCircle2, CreditCard, FileText, Receipt as ReceiptIcon, Wallet } from "lucide-react";
+import { Banknote, CalendarClock, CheckCircle2, CreditCard, FileText, Receipt as ReceiptIcon, ShieldAlert, Wallet } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { RouteGuard } from "@/components/route-guard";
 import {
@@ -15,6 +15,8 @@ import {
 } from "@/components/dashboard/ui";
 import { Button, PageHeader } from "@/components/ui/primitives";
 import { ApiError } from "@/lib/api/client";
+import { financeWorkspaceApi, type FinancialAccount } from "@/lib/api/finance-workspace";
+import { FinanceStatus, formatDate } from "@/components/dashboard/finance-workspace";
 import {
   formatMoney,
   INVOICE_STATUS_META,
@@ -39,6 +41,7 @@ const PAYMENT_STATUS_META: Record<string, { label: string }> = {
 
 function StudentFinanceInner() {
   const [balance, setBalance] = useState<Balance | null>(null);
+  const [account, setAccount] = useState<FinancialAccount | null>(null);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [receipts, setReceipts] = useState<Receipt[]>([]);
   const [payments, setPayments] = useState<StudentPayment[]>([]);
@@ -51,14 +54,16 @@ function StudentFinanceInner() {
     let cancelled = false;
     (async () => {
       try {
-        const [b, inv, rec, pays] = await Promise.all([
+        const [b, inv, rec, pays, financialAccount] = await Promise.all([
           studentFinanceApi.balance(),
           studentFinanceApi.myInvoices(),
           studentFinanceApi.myReceipts().catch(() => [] as Receipt[]),
           studentFinanceApi.payments().catch(() => [] as StudentPayment[]),
+          financeWorkspaceApi.studentAccount().catch(() => null),
         ]);
         if (!cancelled) {
           setBalance(b);
+          setAccount(financialAccount);
           setInvoices(inv);
           setReceipts(rec);
           setPayments(pays);
@@ -107,8 +112,13 @@ function StudentFinanceInner() {
           <PageHeader
             eyebrow="Student Portal"
             title="My finance"
-            description="Tuition balance, official invoices, Paystack payments, and downloadable receipts."
+            description="Tuition balance, official invoices, Paystack payments, bank-draft status, and downloadable receipts."
             breadcrumbs={[{ label: "Dashboard", href: "/dashboard/student" }, { label: "My finance" }]}
+            actions={
+              <Link href="/student/finance/statement" className="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-ink-800 hover:bg-slate-50">
+                Financial statement
+              </Link>
+            }
           />
 
           {error && <ErrorState title="Could not load finance data" detail={error} />}
@@ -119,7 +129,7 @@ function StudentFinanceInner() {
           )}
 
           {balance && (
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <StatCard
                 label="Total billed"
                 value={formatMoney(balance.billed_minor)}
@@ -137,6 +147,29 @@ function StudentFinanceInner() {
                 icon={<Banknote className="h-4 w-4" />}
                 tone={balance.balance_minor > 0 ? "warn" : "good"}
               />
+              {account && (
+                <StatCard
+                  label="Next due"
+                  value={formatDate(account.next_due_date)}
+                  hint={account.financial_status.replaceAll("_", " ")}
+                  icon={<CalendarClock className="h-4 w-4" />}
+                  tone={account.balance_minor > 0 ? "warn" : "good"}
+                />
+              )}
+            </div>
+          )}
+
+          {account && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-white p-4">
+              <div className="flex items-center gap-3">
+                <div><p className="text-xs text-slate-500">Financial account status</p><div className="mt-1"><FinanceStatus status={account.financial_status} /></div></div>
+                {account.pending_minor > 0 && <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">{formatMoney(account.pending_minor)} pending verification</span>}
+              </div>
+              {account.restricted ? (
+                <span className="inline-flex items-center gap-2 text-sm font-semibold text-red-700"><ShieldAlert className="h-4 w-4" />Academic access restricted</span>
+              ) : (
+                <span className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700"><CheckCircle2 className="h-4 w-4" />No active academic restriction</span>
+              )}
             </div>
           )}
 
