@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Bell, CheckCheck, Mail, MessageSquare, X } from "lucide-react";
+import { Bell, CheckCheck, Clock, Mail, MessageSquare, X } from "lucide-react";
 import { analyticsApi } from "@/lib/api/analytics";
 import type { NotificationItem } from "@/lib/api/contracts";
 import { AnimatedModal, MOTION_EASE } from "@/components/ui/motion";
@@ -11,6 +11,17 @@ const POLL_INTERVAL_MS = 60_000;
 
 function isHtmlBody(text: string): boolean {
   return /<\s*(?:!doctype|html|body|table|div|p|br|span|a|h[1-6])\b/i.test(text);
+}
+
+function isFullHtmlDocument(text: string): boolean {
+  return /<\s*(?:!doctype|html)\b/i.test(text);
+}
+
+function channelLabel(channel: string): string {
+  if (channel === "SMS") return "SMS";
+  if (channel === "EMAIL") return "Email";
+  if (channel === "IN_APP") return "In-App";
+  return channel;
 }
 
 function ChannelIcon({ channel }: { channel: string }) {
@@ -128,6 +139,7 @@ export function NotificationCenter() {
 
   const selectedContent = selected ? (selected.body?.trim() ? selected.body : selected.snippet) : "";
   const selectedIsHtml = selectedContent ? isHtmlBody(selectedContent) : false;
+  const selectedIsFullDoc = selectedContent ? isFullHtmlDocument(selectedContent) : false;
 
   return (
     <>
@@ -257,14 +269,16 @@ export function NotificationCenter() {
         labelledBy="notification-detail-title"
       >
         {selected && (
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
-            <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
-                  <ChannelIcon channel={selected.channel} />
-                  <span>{selected.channel}</span>
-                  <span>·</span>
-                  <span>
+          <div className="space-y-4">
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0 space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-medium text-brand-700 ring-1 ring-brand-200/70">
+                    <ChannelIcon channel={selected.channel} />
+                    {channelLabel(selected.channel)}
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-xs text-slate-500">
+                    <Clock className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
                     {new Date(selected.created_at).toLocaleString("en-GB", {
                       day: "numeric",
                       month: "short",
@@ -276,7 +290,7 @@ export function NotificationCenter() {
                 </div>
                 <h2
                   id="notification-detail-title"
-                  className="mt-1 text-base font-semibold text-ink-900"
+                  className="text-lg font-semibold leading-snug text-ink-900"
                 >
                   {selected.subject ?? (selected.channel === "SMS" ? "SMS message" : "Notification")}
                 </h2>
@@ -285,22 +299,24 @@ export function NotificationCenter() {
                 type="button"
                 onClick={() => setSelected(null)}
                 aria-label="Close notification"
-                className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+                className="shrink-0 rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
 
-            <div className="max-h-[70vh] overflow-auto bg-slate-50/50 p-5">
+            <div className="border-t border-slate-100 pt-4">
               {selectedIsHtml ? (
                 <iframe
                   title={selected.subject ?? "Notification content"}
                   srcDoc={selectedContent}
                   sandbox=""
-                  className="h-[58vh] w-full rounded-lg border border-slate-200 bg-white"
+                  className={`w-full rounded-xl border border-slate-200/90 bg-white ${
+                    selectedIsFullDoc ? "h-[56vh]" : "h-48"
+                  }`}
                 />
               ) : (
-                <div className="rounded-lg border border-slate-200 bg-white p-4">
+                <div className="max-h-[56vh] overflow-y-auto rounded-xl border border-slate-200/80 bg-slate-50/70 p-4">
                   <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-700">
                     {selectedContent || "No content."}
                   </p>
@@ -308,11 +324,11 @@ export function NotificationCenter() {
               )}
             </div>
 
-            <div className="flex justify-end border-t border-slate-100 bg-white px-5 py-3">
+            <div className="flex justify-end pt-1">
               <button
                 type="button"
                 onClick={() => setSelected(null)}
-                className="rounded-lg bg-slate-100 px-4 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-200"
+                className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
               >
                 Close
               </button>
