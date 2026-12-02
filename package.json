@@ -3,13 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 3001",
-    "build": "next build --webpack",
-    "start": "next start -p 3001",
+    "dev": "node init && next dev -p 3001",
+    "build": "node init && next build --webpack",
+    "start": "node init && next start -p 3001",
     "lint": "eslint",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@vercel/analytics": "^2.0.1",
     "framer-motion": "^14.14.0",
     "lucide-react": "^1.80.0",
     "next": "16.2.1",
