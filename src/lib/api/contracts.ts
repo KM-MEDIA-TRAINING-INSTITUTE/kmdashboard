@@ -66,6 +66,7 @@ export interface NotificationItem {
   channel: string;
   subject: string | null;
   snippet: string;
+  body?: string;
   status: string;
   created_at: string;
   read: boolean;
