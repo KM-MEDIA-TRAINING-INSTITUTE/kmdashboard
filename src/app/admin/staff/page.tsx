@@ -10,7 +10,7 @@ import { staffApi } from "@/lib/api/endpoints";
 import { programsApi } from "@/lib/api/courses";
 import type { Role, StaffCreatePayload, UserOut } from "@/lib/api/types";
 
-type TabKey = "ALL" | "TRAINER" | "ADMIN";
+type TabKey = "ALL" | "TRAINER" | "ADMIN" | "FINANCIAL_ACCOUNTANT";
 
 function formatDate(iso: string | null | undefined): string {
   if (!iso) return "—";
@@ -29,6 +29,7 @@ function RoleBadge({ role }: { role: string }) {
   const styles: Record<string, string> = {
     TRAINER: "bg-blue-50 text-blue-700 ring-1 ring-blue-700/10",
     ADMIN: "bg-purple-50 text-purple-700 ring-1 ring-purple-700/10",
+    FINANCIAL_ACCOUNTANT: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-700/10",
     SUPERADMIN: "bg-amber-50 text-amber-700 ring-1 ring-amber-700/10",
     STUDENT: "bg-slate-50 text-slate-700 ring-1 ring-slate-700/10",
   };
@@ -275,12 +276,12 @@ function StaffManagementInner() {
         <div>
           <h1 className="text-xl font-bold text-slate-900">Staff &amp; Trainer Management</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Create and manage trainer and staff accounts with temporary credentials that force a password update upon first login.
+            Create and manage trainer, finance, and administrative staff accounts with temporary credentials that force a password update upon first login.
           </p>
         </div>
         <button
           onClick={() => setShowAddModal(true)}
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition"
+          className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-700 transition"
         >
           <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
@@ -319,6 +320,7 @@ function StaffManagementInner() {
                 { key: "ALL", label: "All Staff" },
                 { key: "TRAINER", label: "Trainers" },
                 { key: "ADMIN", label: "Administrators" },
+                { key: "FINANCIAL_ACCOUNTANT", label: "Finance" },
               ] as const
             ).map((tab) => (
               <button
@@ -620,7 +622,7 @@ function StaffManagementInner() {
                   </button>
                   <button
                     onClick={resetAddForm}
-                    className="flex-1 rounded-lg bg-indigo-600 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 transition"
+                    className="flex-1 rounded-lg bg-brand-600 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 transition"
                   >
                     Done
                   </button>
@@ -686,6 +688,7 @@ function StaffManagementInner() {
                       className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500"
                     >
                       <option value="TRAINER">Trainer / Instructor</option>
+                      <option value="FINANCIAL_ACCOUNTANT">Financial Accountant</option>
                       <option value="ADMIN">Administrator</option>
                       {isSuperadmin && <option value="SUPERADMIN">Super Administrator</option>}
                     </select>
@@ -822,7 +825,7 @@ function StaffManagementInner() {
                   <button
                     type="submit"
                     disabled={addLoading}
-                    className="rounded-lg bg-indigo-600 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                    className="rounded-lg bg-brand-600 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
                   >
                     {addLoading ? "Creating Account…" : "Create Staff Account"}
                   </button>
@@ -892,7 +895,7 @@ function StaffManagementInner() {
                   </button>
                   <button
                     onClick={() => setResettingUser(null)}
-                    className="flex-1 rounded-lg bg-indigo-600 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+                    className="flex-1 rounded-lg bg-brand-600 py-2.5 text-sm font-semibold text-white hover:bg-brand-700"
                   >
                     Done
                   </button>
@@ -1008,7 +1011,7 @@ function StaffManagementInner() {
                 <button
                   type="submit"
                   disabled={editProgramsLoading}
-                  className="rounded-lg bg-indigo-600 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                  className="rounded-lg bg-brand-600 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
                 >
                   {editProgramsLoading ? "Saving…" : "Save Assignments"}
                 </button>

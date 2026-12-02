@@ -1,22 +1,37 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { Suspense, useState, type FormEvent } from "react";
 import Image from "next/image";
-import { authApi } from "@/lib/api/endpoints";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { FullPageSpinner } from "@/components/route-guard";
 import { ApiError } from "@/lib/api/client";
+import { authApi } from "@/lib/api/endpoints";
+
+const RULES = [
+  { label: "At least 8 characters", test: (p: string) => p.length >= 8 },
+  { label: "Upper and lower case letters", test: (p: string) => /[A-Z]/.test(p) && /[a-z]/.test(p) },
+  { label: "At least one digit", test: (p: string) => /\d/.test(p) },
+  { label: "At least one symbol", test: (p: string) => /[^A-Za-z0-9]/.test(p) },
+];
 
 /**
  * Self-service password reset. Step 1 requests a token (delivered by email/
  * SMS; in development without providers the API returns the token in the
- * response message). Step 2 exchanges the token for a new password.
+ * response message). Step 2 exchanges the token (or `?token=...` from the
+ * reset email link) for a new password.
  */
-export default function ForgotPasswordPage() {
-  const [step, setStep] = useState<1 | 2>(1);
+function ForgotPasswordForm() {
+  const params = useSearchParams();
+  const initialToken = params.get("token")?.trim() ?? "";
+
+  const [step, setStep] = useState<1 | 2>(initialToken ? 2 : 1);
   const [identifier, setIdentifier] = useState("");
-  const [token, setToken] = useState("");
+  const [token, setToken] = useState(initialToken);
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -27,6 +42,7 @@ export default function ForgotPasswordPage() {
     try {
       const message = await authApi.requestPasswordReset(identifier.trim());
       setNotice(message);
+      setDone(false);
       setStep(2);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Request failed.");
@@ -38,6 +54,10 @@ export default function ForgotPasswordPage() {
   const onConfirm = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (!token.trim()) {
+      setError("Reset code is missing.");
+      return;
+    }
     if (next !== confirm) {
       setError("Passwords do not match.");
       return;
@@ -49,8 +69,8 @@ export default function ForgotPasswordPage() {
         new_password: next,
         confirm_password: confirm,
       });
-      setNotice(`${message} You can now sign in.`);
-      setStep(1);
+      setNotice(message || "Your password has been reset.");
+      setDone(true);
       setIdentifier("");
       setToken("");
       setNext("");
@@ -78,9 +98,13 @@ export default function ForgotPasswordPage() {
             Reset your password
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            {step === 1
-              ? "Enter the email, phone, or index number on your account."
-              : "Enter the code you received and choose a new password."}
+            {done
+              ? "Your password has been updated."
+              : step === 1
+                ? "Enter the email, phone, or index number on your account."
+                : initialToken
+                  ? "Choose a new password for your account."
+                  : "Enter the code you received and choose a new password."}
           </p>
         </div>
 
@@ -90,7 +114,16 @@ export default function ForgotPasswordPage() {
           </p>
         )}
 
-        {step === 1 ? (
+        {done ? (
+          <div className="rounded-xl border border-slate-200 bg-white p-6 text-center shadow-sm">
+            <Link
+              href="/login"
+              className="block w-full rounded-lg bg-brand-600 py-2.5 text-sm font-semibold text-white hover:bg-brand-500"
+            >
+              Sign in with your new password
+            </Link>
+          </div>
+        ) : step === 1 ? (
           <form
             onSubmit={onRequest}
             className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
@@ -118,12 +151,12 @@ export default function ForgotPasswordPage() {
               disabled={busy}
               className="w-full rounded-lg bg-brand-600 py-2.5 text-sm font-semibold text-white hover:bg-brand-500 disabled:opacity-50"
             >
-              {busy ? "Sending…" : "Send reset code"}
+              {busy ? "Sending…" : "Send reset link"}
             </button>
             <p className="text-center text-xs text-slate-500">
-              <a href="/login" className="font-medium text-brand-700 underline hover:text-brand-800">
+              <Link href="/login" className="font-medium text-brand-700 underline hover:text-brand-800">
                 Back to sign in
-              </a>
+              </Link>
             </p>
           </form>
         ) : (
@@ -131,19 +164,21 @@ export default function ForgotPasswordPage() {
             onSubmit={onConfirm}
             className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
           >
-            <div>
-              <label htmlFor="token" className="block text-sm font-medium text-slate-700">
-                Reset code
-              </label>
-              <input
-                id="token"
-                type="text"
-                required
-                value={token}
-                onChange={(e) => setToken(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
-              />
-            </div>
+            {!initialToken && (
+              <div>
+                <label htmlFor="token" className="block text-sm font-medium text-slate-700">
+                  Reset code
+                </label>
+                <input
+                  id="token"
+                  type="text"
+                  required
+                  value={token}
+                  onChange={(e) => setToken(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
+                />
+              </div>
+            )}
             <div>
               <label htmlFor="new" className="block text-sm font-medium text-slate-700">
                 New password
@@ -157,6 +192,16 @@ export default function ForgotPasswordPage() {
                 onChange={(e) => setNext(e.target.value)}
                 className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
               />
+              <ul className="mt-2 space-y-1">
+                {RULES.map((rule) => (
+                  <li
+                    key={rule.label}
+                    className={`text-xs ${rule.test(next) ? "text-emerald-600" : "text-slate-400"}`}
+                  >
+                    {rule.test(next) ? "✓" : "•"} {rule.label}
+                  </li>
+                ))}
+              </ul>
             </div>
             <div>
               <label htmlFor="confirm" className="block text-sm font-medium text-slate-700">
@@ -184,9 +229,33 @@ export default function ForgotPasswordPage() {
             >
               {busy ? "Resetting…" : "Set new password"}
             </button>
+            <div className="flex items-center justify-between text-xs text-slate-500">
+              <button
+                type="button"
+                onClick={() => {
+                  setStep(1);
+                  setNotice(null);
+                  setError(null);
+                }}
+                className="font-medium text-brand-700 underline hover:text-brand-800"
+              >
+                Request a new link
+              </button>
+              <Link href="/login" className="font-medium text-brand-700 underline hover:text-brand-800">
+                Back to sign in
+              </Link>
+            </div>
           </form>
         )}
       </div>
     </main>
+  );
+}
+
+export default function ForgotPasswordPage() {
+  return (
+    <Suspense fallback={<FullPageSpinner label="Loading…" />}>
+      <ForgotPasswordForm />
+    </Suspense>
   );
 }

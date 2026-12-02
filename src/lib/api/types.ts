@@ -1,4 +1,11 @@
-export type Role = "SUPERADMIN" | "ADMIN" | "TRAINER" | "STUDENT";
+export type Role =
+  | "SUPERADMIN"
+  | "ADMIN"
+  | "FINANCIAL_ACCOUNTANT"
+  | "FINANCE_OFFICER"
+  | "ACADEMIC_ADMINISTRATOR"
+  | "TRAINER"
+  | "STUDENT";
 
 export interface UserSummary {
   id: string;
